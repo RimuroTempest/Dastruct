@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blossom Tree — Preorder Playground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+  <div class="sky-gradient" aria-hidden="true"></div>
+
+  <div class="decor-layer" aria-hidden="true">
+    <span class="float-deco deco-1"></span>
+    <span class="float-deco deco-2"></span>
+    <span class="float-deco deco-3"></span>
+    <span class="float-deco deco-4"></span>
+    <span class="float-deco deco-5"></span>
+    <span class="float-deco deco-6"></span>
+    <span class="float-deco deco-7"></span>
+    <span class="float-deco deco-8"></span>
+  </div>
+
+  <button type="button" class="theme-toggle" id="themeToggle" title="Toggle day / night" aria-label="Toggle day or night theme">
+    <span class="toggle-label day">Day</span>
+    <span class="toggle-label night">Night</span>
+  </button>
+
+  <div class="achievement-popup" id="achievementPopup" role="status" aria-live="polite">
+    <span class="achievement-badge" id="achievementBadge">!</span>
+    <p class="achievement-text" id="achievementText">Nice work!</p>
+  </div>
+
+  <div class="onboarding-overlay" id="onboarding" role="dialog" aria-labelledby="onboardTitle">
+    <div class="onboarding-card">
+      <div class="mascot-large" id="mascotLarge">🐰</div>
+      <h2 id="onboardTitle">Welcome to Blossom Tree!</h2>
+      <p>Build a binary tree, then watch <strong>preorder</strong> traversal — Root → Left → Right — step by step.</p>
+      <ol class="onboard-steps">
+        <li>Use the top toolbar to build or load a tree</li>
+        <li>Start traversal and watch the decision log</li>
+        <li>Open Learn or Statistics anytime from the toolbar</li>
+      </ol>
+      <button type="button" class="btn btn-primary" id="onboardClose">Let's go!</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="logo-wrap">
+        <span class="logo-mark" aria-hidden="true"></span>
+        <div>
+          <h1>Blossom Tree</h1>
+          <p class="tagline">Preorder traversal playground</p>
+        </div>
+      </div>
+      <div class="mascot-bubble" id="mascotBubble">
+        <span class="mascot-face" id="mascotFace">🐰</span>
+        <p class="mascot-msg" id="mascotMsg">Hi friend! Ready to explore?</p>
+      </div>
+    </header>
+
+    <section class="top-toolbar panel" aria-label="Controls">
+      <div class="toolbar-inner">
+        <div class="toolbar-group toolbar-presets">
+          <label class="sr-only" for="treePreset">Preset tree</label>
+          <select id="treePreset" aria-label="Preset tree shape">
+            <option value="classic">Classic (7)</option>
+            <option value="small">Small (3)</option>
+            <option value="leftSkew">Left skew (5)</option>
+            <option value="rightSkew">Right skew (5)</option>
+            <option value="wide">Wide (9)</option>
+          </select>
+          <button type="button" class="btn btn-small btn-lavender" id="btnLoadPreset">Load</button>
+        </div>
+
+        <div class="toolbar-group toolbar-actions">
+          <button type="button" class="btn btn-compact btn-mint" id="btnGenerate">Generate</button>
+          <button type="button" class="btn btn-compact btn-pink" id="btnTraverse">Traverse</button>
+          <button type="button" class="btn btn-compact btn-lavender" id="btnPause" disabled>Pause</button>
+          <button type="button" class="btn btn-compact btn-peach" id="btnReset">Reset</button>
+          <button type="button" class="btn btn-compact btn-sky" id="btnClear">Clear</button>
+        </div>
+
+        <div class="toolbar-group toolbar-speed">
+          <label for="speedRange">Speed</label>
+          <input type="range" id="speedRange" min="1" max="10" value="5" />
+          <span id="speedLabel">Cozy</span>
+        </div>
+
+        <div class="toolbar-group toolbar-gradient">
+          <span class="toolbar-label">Gradient</span>
+          <div class="gradient-swatches" id="gradientSwatches" role="radiogroup" aria-label="Node color gradient"></div>
+        </div>
+
+        <div class="toolbar-group toolbar-sheets">
+          <button type="button" class="btn btn-compact btn-ghost" id="btnOpenBuilder">Builder</button>
+          <button type="button" class="btn btn-compact btn-ghost" id="btnOpenStats">Statistics</button>
+          <button type="button" class="btn btn-compact btn-ghost" id="btnOpenLearn">Learn</button>
+          <button type="button" class="btn btn-compact btn-ghost sound-toggle-inline" id="soundToggle" aria-pressed="true">Sound</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="main-stage">
+      <section class="panel tree-panel" aria-label="Binary tree visualization">
+        <div class="panel-header">
+          <h2>Your Tree</h2>
+          <span class="panel-badge" id="nodeCountBadge">0 nodes</span>
+        </div>
+        <div class="tree-viewport" id="treeViewport">
+          <svg id="treeSvg" class="tree-svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="edgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c9b8ff" />
+                <stop offset="100%" stop-color="#ffb8d9" />
+              </linearGradient>
+              <filter id="softGlow">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <g id="edgesGroup"></g>
+          </svg>
+          <div id="nodesLayer" class="nodes-layer"></div>
+          <div class="tree-empty" id="treeEmpty">
+            <span class="empty-icon" aria-hidden="true"></span>
+            <p>Plant your first node!</p>
+            <p class="empty-hint">Generate, load a preset, or open Builder</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel decision-log-panel" aria-label="Decision log">
+        <div class="panel-header">
+          <h2>Decision Log</h2>
+          <button type="button" class="btn-text" id="btnClearLog">Clear</button>
+        </div>
+        <div class="decision-log" id="decisionLog">
+          <p class="log-empty" id="logEmpty">Insert, delete, and traversal steps appear here.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel bottom-traversal" aria-label="Preorder output">
+      <div class="traversal-bar-head">
+        <span class="traversal-tag">PRE-ORDER</span>
+        <span class="traversal-sub">Root → Left → Right</span>
+        <span class="traversal-answer" id="traversalAnswer"></span>
+      </div>
+      <div class="sequence-track" id="sequenceTrack">
+        <div class="sequence-chips" id="sequenceChips"></div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>Preorder: Root → Left → Right</p>
+    </footer>
+  </div>
+
+  <div class="sheet-backdrop hidden" id="sheetBackdrop" aria-hidden="true"></div>
+
+  <aside class="sheet hidden" id="builderSheet" role="dialog" aria-labelledby="builderSheetTitle" aria-modal="true">
+    <div class="sheet-header">
+      <h2 id="builderSheetTitle">Tree Builder</h2>
+      <button type="button" class="btn-text sheet-close" data-close-sheet aria-label="Close">Close</button>
+    </div>
+    <div class="sheet-body">
+      <div class="auto-builder">
+        <h3 class="subsection-title">Automatic</h3>
+        <label for="autoBuildValues">Node values</label>
+        <input
+          type="text"
+          id="autoBuildValues"
+          class="full-width auto-build-input"
+          placeholder="e.g. 4, 2, 6, 1, 3, 5, 7"
+          value="4, 2, 6, 1, 3, 5, 7"
+          spellcheck="false"
+        />
+        <div class="input-row auto-build-row">
+          <select id="autoBuildMode" class="full-width" aria-label="Automatic build mode">
+            <option value="bst">BST insert</option>
+            <option value="level">Level-order</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-small btn-pink" id="btnAutoBuild">Auto Build</button>
+          <button type="button" class="btn btn-small btn-lavender" id="btnAutoBuildStop" disabled>Stop</button>
+          <button type="button" class="btn btn-small btn-peach" id="btnFillPreset">Fill preset</button>
+        </div>
+        <p class="hint auto-build-status" id="autoBuildStatus">Adds nodes one by one — uses Speed slider</p>
+      </div>
+
+      <h3 class="subsection-title manual-title">Manual</h3>
+      <div class="input-row">
+        <input type="number" id="nodeValue" placeholder="Value" min="0" max="99" />
+        <select id="insertMode">
+          <option value="root">As root</option>
+          <option value="left">Left child</option>
+          <option value="right">Right child</option>
+        </select>
+      </div>
+      <select id="parentSelect" class="full-width" aria-label="Parent node">
+        <option value="">Select parent node…</option>
+      </select>
+      <div class="btn-row">
+        <button type="button" class="btn btn-small btn-mint" id="btnAdd">Add</button>
+        <button type="button" class="btn btn-small btn-peach" id="btnEdit">Edit</button>
+        <button type="button" class="btn btn-small btn-sky" id="btnDelete">Delete</button>
+      </div>
+      <p class="hint">Drag nodes to reposition · Click to select</p>
+    </div>
+  </aside>
+
+  <aside class="sheet hidden" id="statsSheet" role="dialog" aria-labelledby="statsSheetTitle" aria-modal="true">
+    <div class="sheet-header">
+      <h2 id="statsSheetTitle">Statistics</h2>
+      <button type="button" class="btn-text sheet-close" data-close-sheet aria-label="Close">Close</button>
+    </div>
+    <div class="sheet-body">
+      <ul class="stat-list">
+        <li><span>Total nodes</span><strong id="statNodes">0</strong></li>
+        <li><span>Current step</span><strong id="statStep">—</strong></li>
+        <li><span>Visited</span><strong id="statVisited">0</strong></li>
+        <li><span>Tree height</span><strong id="statHeight">0</strong></li>
+        <li><span>Output</span><strong id="statOutput" class="output-val">—</strong></li>
+      </ul>
+    </div>
+  </aside>
+
+  <aside class="sheet hidden" id="learnSheet" role="dialog" aria-labelledby="learnSheetTitle" aria-modal="true">
+    <div class="sheet-header">
+      <h2 id="learnSheetTitle">Learn Preorder</h2>
+      <button type="button" class="btn-text sheet-close" data-close-sheet aria-label="Close">Close</button>
+    </div>
+    <div class="sheet-body">
+      <div class="edu-card">
+        <h3>What is preorder?</h3>
+        <p>Visit the <em>root</em> first, then the <em>left subtree</em>, then the <em>right subtree</em>.</p>
+      </div>
+      <div class="edu-card">
+        <h3>Pseudocode</h3>
+        <pre class="pseudocode"><code>preorder(node):
+  if node is null: return
+  visit(node)
+  preorder(node.left)
+  preorder(node.right)</code></pre>
+      </div>
+      <div class="edu-card">
+        <h3>Recursion stack</h3>
+        <div class="stack-visual" id="recursionStack">
+          <span class="stack-empty">Stack is empty — start a traversal!</span>
+        </div>
+      </div>
+      <div class="edu-card complexity">
+        <h3>Complexity</h3>
+        <p><span class="chip">Time O(n)</span> <span class="chip">Space O(h)</span></p>
+        <p class="tip" id="learningTip">Tip: Preorder copies a tree when you visit before recursing into children.</p>
+      </div>
+    </div>
+  </aside>
+
+  <script src="script.js"></script>
+</body>
+</html>
